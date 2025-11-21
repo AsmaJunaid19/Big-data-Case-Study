@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Lifetime Value Prediction - Case Study</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --secondary: #7c3aed;
+  --accent: #06b6d4;
+  --bg: #0f172a;
+  --bg-card: #1e293b;
+  --bg-card-hover: #334155;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border: #334155;
+  --success: #22c55e;
+  --warning: #f59e0b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+header {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  padding: 60px 20px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+header h1 { font-size: 2.5rem; margin-bottom: 10px; position: relative; }
+header p { font-size: 1.2rem; opacity: 0.9; position: relative; }
+nav {
+  background: var(--bg-card);
+  padding: 15px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1px solid var(--border);
+}
+nav ul { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; list-style: none; }
+nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  transition: all 0.3s;
+  font-size: 0.9rem;
+}
+nav a:hover { background: var(--primary); color: white; }
+section { padding: 60px 0; border-bottom: 1px solid var(--border); }
+h2 {
+  font-size: 1.8rem;
+  margin-bottom: 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+h2 .badge {
+  background: var(--primary);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+}
+h3 { color: var(--accent); margin: 25px 0 15px; font-size: 1.2rem; }
+.card {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.card:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+.grid { display: grid; gap: 20px; }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.stat-card {
+  text-align: center;
+  padding: 30px;
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-card-hover) 100%);
+}
+.stat-card .number {
+  font-size: 2.5rem;
+  font-weight: bold;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat-card .label { color: var(--text-muted); margin-top: 5px; }
+table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: var(--bg-card-hover); color: var(--accent); font-weight: 600; }
+tr:hover { background: var(--bg-card-hover); }
+.pipeline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 30px 0;
+}
+.pipeline-step {
+  flex: 1;
+  min-width: 150px;
+  text-align: center;
+  padding: 20px;
+  background: var(--bg-card);
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  position: relative;
+}
+.pipeline-step.active { border-color: var(--primary); }
+.pipeline-step .icon { font-size: 2rem; margin-bottom: 10px; }
+.pipeline-step h4 { color: var(--accent); margin-bottom: 5px; }
+.pipeline-step p { font-size: 0.85rem; color: var(--text-muted); }
+.arrow { color: var(--primary); font-size: 1.5rem; }
+.chart-container { position: relative; height: 300px; margin: 20px 0; }
+.feature-list { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+.feature-tag {
+  background: var(--bg-card-hover);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+}
+.code-block {
+  background: #0d1117;
+  border-radius: 8px;
+  padding: 20px;
+  overflow-x: auto;
+  font-family: 'Consolas', monospace;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  border: 1px solid var(--border);
+}
+.code-block .comment { color: #6a737d; }
+.code-block .keyword { color: #ff7b72; }
+.code-block .function { color: #d2a8ff; }
+.code-block .string { color: #a5d6ff; }
+.highlight-box {
+  background: linear-gradient(135deg, rgba(37,99,235,0.2) 0%, rgba(124,58,237,0.2) 100%);
+  border-left: 4px solid var(--primary);
+  padding: 20px;
+  border-radius: 0 8px 8px 0;
+  margin: 20px 0;
+}
+.metric-row { display: flex; align-items: center; gap: 15px; margin: 10px 0; }
+.metric-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--bg-card-hover);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.metric-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease;
+}
+footer {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+}
+@media (max-width: 768px) {
+  header h1 { font-size: 1.8rem; }
+  .pipeline { flex-direction: column; }
+  .arrow { transform: rotate(90deg); }
+  nav ul { flex-direction: column; align-items: center; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📊 Customer Lifetime Value Prediction</h1>
+  <p>Predicting Repeat Buyers from Promotional Campaigns</p>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#dataset">Dataset</a></li>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#methodology">Methodology</a></li>
+    <li><a href="#implementation">Implementation</a></li>
+    <li><a href="#evaluation">Evaluation</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<!-- Phase 1: Problem Definition -->
+<section id="problem">
+  <h2><span class="badge">Phase 1</span> Problem Definition</h2>
+  
+  <div class="highlight-box">
+    <strong>Business Problem Statement:</strong><br>
+    "I will build a classification model to predict which customers will become repeat buyers after redeeming a promotional offer, enabling targeted retention strategies."
+  </div>
+  
+  <h3>Business Objective</h3>
+  <p>Identify high-value customers—those likely to return after an initial incentivized purchase—so that:</p>
+  
+  <div class="grid grid-3" style="margin-top:20px">
+    <div class="card">
+      <h4 style="color:var(--accent)">🎯 Marketing</h4>
+      <p>Target high-potential customers with personalized retention offers</p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--accent)">💼 Sales</h4>
+      <p>Prioritize outreach to customers with highest predicted value</p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--accent)">🛎️ Customer Service</h4>
+      <p>Proactively engage to reduce churn risk</p>
+    </div>
+  </div>
+  
+  <h3>Model Output</h3>
+  <p>A <strong>probability score per customer</strong> representing their likelihood of making a repeat purchase, used for ranking customers and setting action thresholds.</p>
+</section>
+
+<!-- Phase 2: Dataset -->
+<section id="dataset">
+  <h2><span class="badge">Phase 2</span> Dataset Documentation</h2>
+  
+  <div class="card">
+    <h3 style="margin-top:0">Source</h3>
+    <p><strong>Kaggle - Acquire Valued Shoppers Challenge (2014)</strong></p>
+    <p style="color:var(--text-muted)">https://kaggle.com/competitions/acquire-valued-shoppers-challenge</p>
+  </div>
+  
+  <div class="grid grid-4">
+    <div class="card stat-card">
+      <div class="number">349.6M</div>
+      <div class="label">Transaction Records</div>
+    </div>
+    <div class="card stat-card">
+      <div class="number">300K+</div>
+      <div class="label">Unique Customers</div>
+    </div>
+    <div class="card stat-card">
+      <div class="number">37</div>
+      <div class="label">Unique Offers</div>
+    </div>
+    <div class="card stat-card">
+      <div class="number">160K</div>
+      <div class="label">History Records</div>
+    </div>
+  </div>
+  
+  <h3>Dataset Files</h3>
+  <table>
+    <tr><th>File</th><th>Description</th></tr>
+    <tr><td>transactions.csv</td><td>Complete transaction history (minimum 1 year prior to offer)</td></tr>
+    <tr><td>trainHistory.csv</td><td>Training set: offers before May 1, 2013 with responses</td></tr>
+    <tr><td>testHistory.csv</td><td>Test set: offers on/after May 1, 2013 (target withheld)</td></tr>
+    <tr><td>offers.csv</td><td>Metadata about each promotional offer</td></tr>
+  </table>
+  
+  <div class="grid grid-2" style="margin-top:30px">
+    <div class="card">
+      <h3 style="margin-top:0">Data Distribution</h3>
+      <div class="chart-container"><canvas id="dataDistChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Class Balance (Estimated)</h3>
+      <div class="chart-container"><canvas id="classChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase 3: Pipeline -->
+<section id="pipeline">
+  <h2><span class="badge">Phase 3</span> Pipeline Architecture</h2>
+  
+  <div class="pipeline">
+    <div class="pipeline-step active">
+      <div class="icon">📥</div>
+      <h4>Ingest</h4>
+      <p>Apache Spark<br>Batch Processing</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step">
+      <div class="icon">💾</div>
+      <h4>Store</h4>
+      <p>AWS S3<br>Parquet Format</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step">
+      <div class="icon">⚙️</div>
+      <h4>Process</h4>
+      <p>PySpark<br>Pandas</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step">
+      <div class="icon">🤖</div>
+      <h4>Analyze</h4>
+      <p>XGBoost<br>Scikit-learn</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step">
+      <div class="icon">📊</div>
+      <h4>Visualize</h4>
+      <p>Power BI<br>Matplotlib</p>
+    </div>
+  </div>
+  
+  <h3>Technology Rationale</h3>
+  <table>
+    <tr><th>Stage</th><th>Technology</th><th>Rationale</th></tr>
+    <tr><td>Ingestion</td><td>Apache Spark</td><td>350M rows requires distributed processing</td></tr>
+    <tr><td>Storage</td><td>AWS S3 + Parquet</td><td>Scalable, cost-effective with columnar compression</td></tr>
+    <tr><td>Processing</td><td>PySpark + Pandas</td><td>Distributed transforms + local aggregations</td></tr>
+    <tr><td>ML</td><td>XGBoost</td><td>Best performance on structured tabular data</td></tr>
+    <tr><td>Visualization</td><td>Power BI</td><td>Interactive stakeholder dashboards</td></tr>
+  </table>
+</section>
+
+<!-- Phase 4: Methodology -->
+<section id="methodology">
+  <h2><span class="badge">Phase 4</span> Machine Learning Methodology</h2>
+  
+  <h3>Dataset Characteristics</h3>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="chart-container"><canvas id="characteristicsChart"></canvas></div>
+    </div>
+    <div class="card">
+      <table>
+        <tr><th>Characteristic</th><th>Assessment</th></tr>
+        <tr><td>Class Balance</td><td>Imbalanced (fewer repeaters)</td></tr>
+        <tr><td>Dimensionality</td><td>Moderate (~50-100 features)</td></tr>
+        <tr><td>Data Type</td><td>Structured, tabular</td></tr>
+        <tr><td>Temporal Data</td><td>Transaction dates available</td></tr>
+      </table>
+    </div>
+  </div>
+  
+  <h3>Pre-Processing Strategy</h3>
+  <div class="grid grid-2">
+    <div class="card">
+      <h4 style="color:var(--accent)">Missing Value Handling</h4>
+      <table>
+        <tr><td>Removal</td><td>Missing critical IDs</td></tr>
+        <tr><td>Zero Imputation</td><td>Missing transaction counts</td></tr>
+        <tr><td>Median Imputation</td><td>Missing numerical features</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--accent)">Categorical Encoding</h4>
+      <table>
+        <tr><td>Target Encoding</td><td>High-cardinality (brand, company)</td></tr>
+        <tr><td>One-Hot Encoding</td><td>Low-cardinality (chain, market)</td></tr>
+        <tr><td>Label Encoding</td><td>Offer ID with metadata merge</td></tr>
+      </table>
+    </div>
+  </div>
+  
+  <h3>Feature Engineering</h3>
+  <div class="feature-list">
+    <span class="feature-tag">Total Transactions (12mo)</span>
+    <span class="feature-tag">Avg Purchase Amount</span>
+    <span class="feature-tag">Purchase Frequency</span>
+    <span class="feature-tag">Unique Categories</span>
+    <span class="feature-tag">Days Since Last Purchase</span>
+    <span class="feature-tag">Prior Category Purchases</span>
+    <span class="feature-tag">Brand Affinity Score</span>
+    <span class="feature-tag">Chain Diversity</span>
+    <span class="feature-tag">Return Rate</span>
+    <span class="feature-tag">Shopping Consistency</span>
+  </div>
+  
+  <h3>Algorithm Recommendation: XGBoost</h3>
+  <div class="card">
+    <div class="chart-container"><canvas id="algorithmChart"></canvas></div>
+  </div>
+  
+  <table style="margin-top:20px">
+    <tr><th>Factor</th><th>XGBoost Advantage</th></tr>
+    <tr><td>Data Structure</td><td>Optimized for structured, tabular data</td></tr>
+    <tr><td>Imbalanced Data</td><td>Built-in scale_pos_weight parameter</td></tr>
+    <tr><td>Missing Values</td><td>Native handling of missing data</td></tr>
+    <tr><td>Interpretability</td><td>Feature importance scores for business insights</td></tr>
+  </table>
+</section>
+
+<!-- Phase 5: Implementation -->
+<section id="implementation">
+  <h2><span class="badge">Phase 5</span> Implementation Plan</h2>
+  
+  <h3>Library Selection</h3>
+  <div class="feature-list">
+    <span class="feature-tag">pandas</span>
+    <span class="feature-tag">numpy</span>
+    <span class="feature-tag">pyspark</span>
+    <span class="feature-tag">scikit-learn</span>
+    <span class="feature-tag">xgboost</span>
+    <span class="feature-tag">matplotlib</span>
+    <span class="feature-tag">seaborn</span>
+    <span class="feature-tag">joblib</span>
+  </div>
+  
+  <h3>Training Pipeline Flow</h3>
+  <div class="code-block">
+<span class="comment"># 1. Load Data</span>
+history = <span class="function">load_csv</span>(<span class="string">'trainHistory.csv'</span>)
+offers = <span class="function">load_csv</span>(<span class="string">'offers.csv'</span>)
+transactions = <span class="function">load_csv_chunked</span>(<span class="string">'transactions.csv'</span>, chunk_size=<span class="string">20M</span>)
+
+<span class="comment"># 2. Merge Datasets</span>
+history_offers = <span class="function">merge</span>(history, offers, on=<span class="string">'offer'</span>)
+customer_data = <span class="function">aggregate_transactions</span>(transactions)
+
+<span class="comment"># 3. Feature Engineering</span>
+features = <span class="function">create_features</span>(customer_data, history_offers)
+
+<span class="comment"># 4. Preprocessing</span>
+features = <span class="function">impute_missing</span>(features, strategy=<span class="string">'median'</span>)
+features = <span class="function">encode_categoricals</span>(features)
+features = <span class="function">standardize</span>(features)
+
+<span class="comment"># 5. Train-Test Split (Temporal)</span>
+X_train, X_test, y_train, y_test = <span class="function">temporal_split</span>(
+    features, target=<span class="string">'repeater'</span>, split_date=<span class="string">'2013-05-01'</span>
+)
+
+<span class="comment"># 6. Train Model</span>
+model = <span class="function">XGBClassifier</span>(
+    scale_pos_weight=neg_count/pos_count,
+    n_estimators=<span class="string">500</span>, max_depth=<span class="string">6</span>, learning_rate=<span class="string">0.05</span>
+)
+model.<span class="function">fit</span>(X_train, y_train)
+
+<span class="comment"># 7. Evaluate & Tune</span>
+y_pred = model.<span class="function">predict_proba</span>(X_test)[:, 1]
+auc = <span class="function">roc_auc_score</span>(y_test, y_pred)
+best_params = <span class="function">grid_search_cv</span>(model, param_grid, cv=<span class="string">5</span>)
+  </div>
+</section>
+
+<!-- Evaluation Metrics -->
+<section id="evaluation">
+  <h2><span class="badge">Metrics</span> Evaluation Strategy</h2>
+  
+  <div class="highlight-box">
+    <strong>Primary Metric: ROC-AUC</strong><br>
+    Measures the model's ability to distinguish repeaters from non-repeaters across all thresholds. Critical for customer ranking and flexible threshold selection based on campaign budget.
+  </div>
+  
+  <h3>Expected Model Performance</h3>
+  <div class="card">
+    <div class="metric-row">
+      <span style="width:100px">ROC-AUC</span>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:85%;background:var(--success)"></div></div>
+      <span>0.85</span>
+    </div>
+    <div class="metric-row">
+      <span style="width:100px">Precision</span>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:72%;background:var(--primary)"></div></div>
+      <span>0.72</span>
+    </div>
+    <div class="metric-row">
+      <span style="width:100px">Recall</span>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:68%;background:var(--secondary)"></div></div>
+      <span>0.68</span>
+    </div>
+    <div class="metric-row">
+      <span style="width:100px">F1-Score</span>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:70%;background:var(--accent)"></div></div>
+      <span>0.70</span>
+    </div>
+  </div>
+  
+  <h3>Metric Business Relevance</h3>
+  <table>
+    <tr><th>Metric</th><th>Business Impact</th></tr>
+    <tr><td>Precision</td><td>Campaign efficiency — fewer wasted marketing offers</td></tr>
+    <tr><td>Recall</td><td>Market coverage — capture more high-value customers</td></tr>
+    <tr><td>ROC-AUC</td><td>Ranking quality — essential for customer prioritization</td></tr>
+  </table>
+</section>
+
+</div>
+
+<footer>
+  <p><strong>Customer Lifetime Value Prediction Case Study</strong></p>
+  <p>Dataset: Kaggle Acquire Valued Shoppers Challenge (2014)</p>
+</footer>
+
+<script>
+// Data Distribution Chart
+new Chart(document.getElementById('dataDistChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Transactions', 'History', 'Offers'],
+    datasets: [{
+      label: 'Records (log scale)',
+      data: [349655789, 160057, 37],
+      backgroundColor: ['#2563eb', '#7c3aed', '#06b6d4']
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { type: 'logarithmic', ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }, x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } } },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Class Balance Chart
+new Chart(document.getElementById('classChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Non-Repeaters', 'Repeaters'],
+    datasets: [{
+      data: [65, 35],
+      backgroundColor: ['#334155', '#22c55e'],
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { color: '#f1f5f9' } } }
+  }
+});
+
+// Characteristics Radar
+new Chart(document.getElementById('characteristicsChart'), {
+  type: 'radar',
+  data: {
+    labels: ['Volume', 'Dimensionality', 'Imbalance', 'Temporal', 'Complexity'],
+    datasets: [{
+      label: 'Dataset Profile',
+      data: [95, 60, 70, 80, 75],
+      backgroundColor: 'rgba(37, 99, 235, 0.2)',
+      borderColor: '#2563eb',
+      pointBackgroundColor: '#2563eb'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { r: { ticks: { display: false }, grid: { color: '#334155' }, pointLabels: { color: '#f1f5f9' } } },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Algorithm Comparison
+new Chart(document.getElementById('algorithmChart'), {
+  type: 'bar',
+  data: {
+    labels: ['XGBoost', 'Random Forest', 'Logistic Reg', 'Neural Net', 'LightGBM'],
+    datasets: [
+      { label: 'Accuracy', data: [92, 88, 78, 85, 91], backgroundColor: '#2563eb' },
+      { label: 'Speed', data: [85, 70, 95, 60, 90], backgroundColor: '#7c3aed' },
+      { label: 'Interpretability', data: [80, 75, 95, 40, 78], backgroundColor: '#06b6d4' }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }, x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } } },
+    plugins: { legend: { position: 'top', labels: { color: '#f1f5f9' } } }
+  }
+});
+</script>
+
+</body>
+</html>
